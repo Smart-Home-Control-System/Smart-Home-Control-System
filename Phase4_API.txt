@@ -1,0 +1,80 @@
+Member 4 - Security Module APIs
+
+Microcontroller:
+PIC18F6722
+
+Compiler:
+MPLAB C18
+
+Security APIs:
+
+void Security_Init(void);
+Initializes the security system, locks the door, clears the alarm,
+and displays the password prompt.
+
+void Security_ProcessKey(char key);
+Processes one keypad character.
+Digits are stored as password characters.
+'*' clears the current input.
+'#' confirms the password.
+
+void Security_Task(void);
+Reserved for periodic security tasks such as automatic door relocking.
+
+void Security_LockDoor(void);
+Locks the door using the servo.
+
+void Security_UnlockDoor(void);
+Unlocks the door if the alarm is not active.
+
+void Security_ResetAlarm(void);
+Clears the alarm and resets the wrong-attempt counter.
+
+void Security_TriggerAlarm(void);
+Activates the buzzer and alarm LED and locks the system.
+
+unsigned char Security_IsUnlocked(void);
+Returns 1 if the door is unlocked and 0 otherwise.
+
+unsigned char Security_IsAlarmActive(void);
+Returns 1 if the alarm is active and 0 otherwise.
+
+unsigned char Security_GetWrongAttempts(void);
+Returns the current number of wrong password attempts.
+
+Password:
+1234
+
+Keypad controls:
+Digits 0-9: password input
+*: clear current password input
+#: confirm password
+
+Pin Mapping:
+
+Keypad:
+Rows:
+Row 1 -> RB0
+Row 2 -> RB1
+Row 3 -> RB2
+Row 4 -> RB3
+
+Columns:
+Column 1 -> RB4
+Column 2 -> RB5
+Column 3 -> RB6
+Column 4 -> RB7
+
+LCD in 4-bit mode:
+RS -> RD0
+EN -> RD1
+D4 -> RD4
+D5 -> RD5
+D6 -> RD6
+D7 -> RD7
+RW -> GND
+
+Security outputs:
+Buzzer -> RC0
+Alarm LED -> RC1
+Servo signal -> RC2

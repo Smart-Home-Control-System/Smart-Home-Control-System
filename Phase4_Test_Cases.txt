@@ -1,0 +1,86 @@
+Phase 4 Security Test Cases
+
+Test 1: System Initialization
+Input:
+Power on/reset
+
+Expected result:
+- Door is locked.
+- Buzzer is OFF.
+- Alarm LED is OFF.
+- LCD displays "Enter Password".
+
+Status:
+Pending Proteus simulation.
+
+----------------------------------------
+
+Test 2: Password Masking
+Input:
+1, 2, 3
+
+Expected result:
+LCD displays:
+***
+
+Status:
+Pending Proteus simulation.
+
+----------------------------------------
+
+Test 3: Correct Password
+Input:
+1, 2, 3, 4, #
+
+Expected result:
+- Servo unlocks the door.
+- LCD displays "Access Granted".
+- LCD displays "Welcome".
+- Alarm remains OFF.
+
+Status:
+Pending Proteus simulation.
+
+----------------------------------------
+
+Test 4: Wrong Password
+Input:
+1, 1, 1, 1, #
+
+Expected result:
+- LCD displays "Access Denied".
+- Door remains locked.
+- Wrong-attempt counter increases.
+
+Status:
+Pending Proteus simulation.
+
+----------------------------------------
+
+Test 5: Three Wrong Attempts
+Input:
+Three wrong passwords followed by '#'.
+
+Expected result:
+- Buzzer turns ON.
+- Alarm LED turns ON.
+- Servo remains locked.
+- LCD displays "ALARM ACTIVE".
+- LCD displays "System Locked".
+- Further keypad input is ignored.
+
+Status:
+Pending Proteus simulation.
+
+----------------------------------------
+
+Test 6: Clear Password
+Input:
+1, 2, 3, *
+
+Expected result:
+- Current password input is cleared.
+- LCD displays "Enter Password".
+
+Status:
+Pending Proteus simulation.

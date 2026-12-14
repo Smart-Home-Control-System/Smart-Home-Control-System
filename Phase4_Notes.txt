@@ -1,0 +1,28 @@
+Password:
+1234
+
+Keypad:
+Digits 0-9: password input
+*: clear input
+#: confirm password
+
+Pin mapping:
+Keypad rows: RB0-RB3
+Keypad columns: RB4-RB7
+LCD RS: RD0
+LCD EN: RD1
+LCD D4-D7: RD4-RD7
+Buzzer: RC0
+Alarm LED: RC1
+Servo: RC2
+
+System behavior:
+- Correct password unlocks the door.
+- Password characters are displayed as '*'.
+- Wrong password displays Access Denied.
+- Three wrong attempts activate the buzzer and alarm LED.
+- Alarm state locks the system.
+
+Build status:
+BUILD SUCCEEDED
+Errors: 0
