@@ -1,0 +1,53 @@
+flowchart TD
+
+    A([Start]) --> B[Initialize Keypad, LCD, Servo, Buzzer and Alarm LED]
+    B --> C[Lock Door]
+    C --> D[Set wrong_attempts = 0<br/>Set alarm_active = 0]
+    D --> E[Display Enter Password]
+    E --> F[Read Keypad Key]
+
+    F --> G{Is alarm active?}
+
+    G -->|Yes| H[Ignore keypad input]
+    H --> I[Display ALARM ACTIVE<br/>System Locked]
+    I --> F
+
+    G -->|No| J{Is the key a digit?}
+
+    J -->|Yes| K{Is password length less than 4?}
+    K -->|Yes| L[Store digit]
+    L --> M[Display * on LCD]
+    M --> F
+    K -->|No| F
+
+    J -->|No| N{Is the key *?}
+    N -->|Yes| O[Clear entered password]
+    O --> P[Display Enter Password]
+    P --> F
+
+    N -->|No| Q{Is the key #?}
+    Q -->|No| F
+    Q -->|Yes| R[Compare entered password with correct password]
+
+    R --> S{Is password correct?}
+
+    S -->|Yes| T[Set wrong_attempts = 0]
+    T --> U[Unlock door using Servo]
+    U --> V[Display Access Granted<br/>Welcome]
+    V --> W[Clear entered password]
+    W --> F
+
+    S -->|No| X[Increment wrong_attempts]
+    X --> Y[Display Access Denied]
+    Y --> Z{Are wrong attempts equal to 3?}
+
+    Z -->|No| AA[Display Try Again]
+    AA --> AB[Clear entered password]
+    AB --> F
+
+    Z -->|Yes| AC[Activate Buzzer]
+    AC --> AD[Activate Alarm LED]
+    AD --> AE[Lock door using Servo]
+    AE --> AF[Set alarm_active = 1]
+    AF --> AG[Display ALARM ACTIVE<br/>System Locked]
+    AG --> F
