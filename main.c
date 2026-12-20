@@ -1,8 +1,6 @@
 #include <p18f6722.h>
-
-#include "security.h"
-#include "keypad.h"
-#include "lcd.h"
+#include <delays.h>
+#include "display.h"
 
 #pragma config OSC = HS
 #pragma config WDT = OFF
@@ -10,21 +8,25 @@
 
 void main(void)
 {
-    char key;
+    unsigned char d;
 
-    Keypad_Init();
-    LCD_Init();
-    Security_Init();
+    Display_Init();
+    Delay10KTCYx(50);
+
+    Display_ShowPasswordMask(3);
+    Delay10KTCYx(50);
+
+    Display_ShowSecurity("Access Granted", "Welcome");
+    Delay10KTCYx(50);
+
+    Display_ShowAlarm();
 
     while (1)
     {
-        key = Keypad_GetKey();
-
-        if (key != 0)
+        for (d = 0; d <= 9; d++)
         {
-            Security_ProcessKey(key);
+            Display_SetSevenSegDigit(d);
+            Delay10KTCYx(30);
         }
-
-        Security_Task();
     }
 }
