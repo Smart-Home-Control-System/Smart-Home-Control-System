@@ -1,0 +1,88 @@
+Phase 4 - Interactive Security System
+
+1. Module Description
+
+The Interactive Security System provides password-based access control for
+the smart home. The user enters a password through a 4x4 keypad. The LCD
+displays a password prompt and masks the entered digits with '*'.
+
+If the password is correct, the servo motor unlocks the door and the LCD
+displays "Access Granted" and "Welcome".
+
+If the password is incorrect, the LCD displays "Access Denied". After three
+wrong attempts, the buzzer and alarm LED are activated and the system enters
+a locked alarm state.
+
+2. Password Operation
+
+The password used during testing is:
+
+1234
+
+The '#' key confirms the password.
+The '*' key clears the current password input.
+Digits from 0 to 9 are accepted as password characters.
+
+3. Alarm Operation
+
+The maximum number of wrong attempts is:
+
+3
+
+After three wrong attempts:
+- The buzzer is activated.
+- The alarm LED is activated.
+- The door remains locked.
+- The LCD displays "ALARM ACTIVE".
+- Further keypad input is ignored.
+
+4. Software Files
+
+security.c:
+Contains password validation, wrong-attempt counting, alarm handling,
+door lock/unlock control, and security status functions.
+
+security.h:
+Contains the public APIs of the Security module.
+
+keypad.c / keypad.h:
+Responsible for keypad initialization and key reading.
+
+lcd.c / lcd.h:
+Responsible for LCD initialization, commands, cursor positioning,
+and text display.
+
+servo.c / servo.h:
+Contains the door lock and unlock control functions.
+
+main.c:
+Initializes the modules and repeatedly reads keypad input.
+
+5. Connections
+
+Keypad rows: RB0-RB3
+Keypad columns: RB4-RB7
+LCD RS: RD0
+LCD EN: RD1
+LCD data lines D4-D7: RD4-RD7
+Buzzer: RC0
+Alarm LED: RC1
+Servo signal: RC2
+
+6. Build Result
+
+The project was compiled using MPLAB C18 for PIC18F6722.
+
+Build result:
+BUILD SUCCEEDED
+Errors:
+0
+
+Generated file:
+Member4_Security.hex
+
+7. Simulation Status
+
+The MPLAB C18 project was built successfully and the HEX file was generated.
+Proteus simulation and hardware connection testing are pending because
+Proteus was not available during the first implementation stage.
