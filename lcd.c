@@ -1,90 +1,90 @@
 #include <p18f6722.h>
-#include <delays.h>
 #include "lcd.h"
 
-#define LCD_RS LATDbits.LATD0
-#define LCD_EN LATDbits.LATD1
+/* Control lines: RS = RB6, EN = RB7. Data bus: RC0..RC7. */
+#define LCD_RS LATBbits.LATB6
+#define LCD_EN LATBbits.LATB7
 
-#define LCD_D4 LATDbits.LATD4
-#define LCD_D5 LATDbits.LATD5
-#define LCD_D6 LATDbits.LATD6
-#define LCD_D7 LATDbits.LATD7
-
-static void LCD_SendNibble(unsigned char value)
+/*
+ * Software busy-wait (no timer, no delay library).
+ * At 4 MHz one instruction cycle is 1 us. With C18's code generation this
+ * loop takes about 17 cycles per unit, so LCD_Delay(1) is ~27 us including
+ * the call overhead.
+ */
+static void LCD_Delay(unsigned int units)
 {
-    LCD_D4 = value & 1;
-    LCD_D5 = (value >> 1) & 1;
-    LCD_D6 = (value >> 2) & 1;
-    LCD_D7 = (value >> 3) & 1;
-
-    LCD_EN = 1;
-    Delay1KTCYx(1);
-    LCD_EN = 0;
-    Delay1KTCYx(1);
+    while (units > 0)
+    {
+        units--;
+    }
 }
 
-static void LCD_SendByte(unsigned char value, unsigned char data)
+static void LCD_WriteByte(unsigned char value, unsigned char is_data)
 {
-    LCD_RS = data;
+    LCD_RS = (is_data != 0) ? 1 : 0;
+    LATC = value;               /* D0..D7 on RC0..RC7 */
 
-    LCD_SendNibble(value >> 4);
-    LCD_SendNibble(value & 0x0F);
-
-    Delay1KTCYx(2);
+    LCD_EN = 1;
+    LCD_Delay(12);              /* EN pulse ~200 us at 4 MHz */
+    LCD_EN = 0;
+    LCD_Delay(30);              /* command execution time (~500 us) */
 }
 
 static void LCD_Command(unsigned char command)
 {
-    LCD_SendByte(command, 0);
+    LCD_WriteByte(command, 0);
 }
 
 void LCD_Init(void)
 {
-    TRISD = 0x00;
-    LATD = 0x00;
+    TRISC = 0x00;               /* RC0..RC7 as outputs */
+    LATC = 0x00;
 
-    Delay10KTCYx(2);
+    TRISBbits.TRISB6 = 0;       /* RS output */
+    TRISBbits.TRISB7 = 0;       /* EN output */
+    LATBbits.LATB6 = 0;
+    LATBbits.LATB7 = 0;
 
-    LCD_RS = 0;
-    LCD_EN = 0;
+    LCD_Delay(1200);            /* 20 ms power-on delay */
 
-    LCD_SendNibble(0x03);
-    Delay10KTCYx(1);
+    /* 8-bit interface, 2 lines, 5x8 font */
+    LCD_Command(0x38);
+    LCD_Delay(30);
+    LCD_Command(0x38);
+    LCD_Delay(30);
 
-    LCD_SendNibble(0x03);
-    Delay10KTCYx(1);
-
-    LCD_SendNibble(0x03);
-    Delay10KTCYx(1);
-
-    LCD_SendNibble(0x02);
-    Delay10KTCYx(1);
-
-    LCD_Command(0x28);
-    LCD_Command(0x0C);
-    LCD_Command(0x06);
-    LCD_Command(0x01);
-
-    Delay10KTCYx(2);
+    LCD_Command(0x0C);          /* display on, cursor off, blink off */
+    LCD_Command(0x06);          /* increment cursor, no shift */
+    LCD_Command(0x01);          /* clear display */
+    LCD_Delay(1200);
 }
 
 void LCD_Clear(void)
 {
     LCD_Command(0x01);
-    Delay10KTCYx(2);
+    LCD_Delay(1200);
 }
 
 void LCD_SetCursor(unsigned char row, unsigned char column)
 {
     unsigned char address;
 
+    if (column < 1)
+    {
+        column = 1;
+    }
+    if (column > 16)
+    {
+        column = 16;
+    }
+
     if (row == 1)
     {
-        address = 0x80 + (column - 1);
+        address = (unsigned char)(0x80 + (column - 1));
     }
     else
     {
-        address = 0xC0 + (column - 1);
+        address = (unsigned char)(0xC0 + (column - 1));
     }
 
     LCD_Command(address);
@@ -92,11 +92,30 @@ void LCD_SetCursor(unsigned char row, unsigned char column)
 
 void LCD_PrintChar(char value)
 {
-    LCD_SendByte((unsigned char)value, 1);
+    LCD_WriteByte((unsigned char)value, 1);
 }
 
-void LCD_Print(char *text)
+void LCD_Print(const rom char *text)
 {
+    if (text == 0)
+    {
+        return;
+    }
+
+    while (*text != '\0')
+    {
+        LCD_PrintChar(*text);
+        text++;
+    }
+}
+
+void LCD_PrintRam(const char *text)
+{
+    if (text == 0)
+    {
+        return;
+    }
+
     while (*text != '\0')
     {
         LCD_PrintChar(*text);

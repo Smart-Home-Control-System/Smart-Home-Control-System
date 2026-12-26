@@ -2,18 +2,17 @@
 #include <string.h>
 
 #include "security.h"
-#include "keypad.h"
 #include "lcd.h"
 #include "servo.h"
 
 #define PASSWORD_LENGTH 4
 #define MAX_WRONG_ATTEMPTS 3
 
-#define BUZZER_TRIS TRISCbits.TRISC0
-#define BUZZER_LAT  LATCbits.LATC0
-
-#define ALARM_LED_TRIS TRISCbits.TRISC1
-#define ALARM_LED_LAT  LATCbits.LATC1
+/* Buzzer on RB0, alarm LED on RG4 (per schematic) */
+#define BUZZER_TRIS     TRISBbits.TRISB0
+#define BUZZER_LAT      LATBbits.LATB0
+#define ALARM_LED_TRIS  TRISGbits.TRISG4
+#define ALARM_LED_LAT   LATGbits.LATG4
 
 static char correct_password[PASSWORD_LENGTH + 1] = "1234";
 
@@ -22,9 +21,18 @@ static unsigned char entered_length;
 static unsigned char wrong_attempts;
 static unsigned char door_unlocked;
 static unsigned char alarm_active;
+static unsigned char environment_alert;
+
+void Security_SetEnvironmentAlert(unsigned char active)
+{
+    unsigned char output;
+    environment_alert = active ? 1 : 0;
+    output = (unsigned char)(alarm_active || environment_alert);
+    BUZZER_LAT = output;
+    ALARM_LED_LAT = output;
+}
 
 static void Security_ClearInput(void);
-static void Security_ShowPasswordPrompt(void);
 static void Security_CheckPassword(void);
 
 void Security_Init(void)
@@ -39,20 +47,17 @@ void Security_Init(void)
     wrong_attempts = 0;
     door_unlocked = 0;
     alarm_active = 0;
+    environment_alert = 0;
 
     Security_ClearInput();
     Servo_Init();
     Security_LockDoor();
 
-    LCD_Clear();
-    LCD_SetCursor(1, 1);
-    LCD_Print("Enter Password");
+    Security_ShowPrompt();
 }
 
 void Security_ProcessKey(char key)
 {
-    unsigned char i;
-
     if (alarm_active)
     {
         return;
@@ -68,14 +73,13 @@ void Security_ProcessKey(char key)
             LCD_SetCursor(2, entered_length);
             LCD_PrintChar('*');
         }
-
         return;
     }
 
     if (key == '*')
     {
         Security_ClearInput();
-        Security_ShowPasswordPrompt();
+        Security_ShowPrompt();
         return;
     }
 
@@ -84,17 +88,37 @@ void Security_ProcessKey(char key)
         Security_CheckPassword();
         return;
     }
-
-    /* ??? ????? compiler ?? ??????? ??? ???????? */
-    i = 0;
-    i = i;
 }
 
-void Security_Task(void)
+void Security_ShowPrompt(void)
 {
-    /*
-     * ???? ????? ???? ????? ??? ????? ??? ??????.
-     */
+    LCD_Clear();
+    LCD_SetCursor(1, 1);
+    LCD_Print("Enter Password");
+}
+
+void Security_ShowStatus(void)
+{
+    if (alarm_active)
+    {
+        LCD_Clear();
+        LCD_SetCursor(1, 1);
+        LCD_Print("ALARM ACTIVE");
+        LCD_SetCursor(2, 1);
+        LCD_Print("System Locked");
+    }
+    else if (door_unlocked)
+    {
+        LCD_Clear();
+        LCD_SetCursor(1, 1);
+        LCD_Print("Access Granted");
+        LCD_SetCursor(2, 1);
+        LCD_Print("Welcome");
+    }
+    else
+    {
+        Security_ShowPrompt();
+    }
 }
 
 static void Security_ClearInput(void)
@@ -109,15 +133,9 @@ static void Security_ClearInput(void)
     entered_length = 0;
 }
 
-static void Security_ShowPasswordPrompt(void)
-{
-    LCD_Clear();
-    LCD_SetCursor(1, 1);
-    LCD_Print("Enter Password");
-}
-
 static void Security_CheckPassword(void)
 {
+        if (entered_length == 0) return;
     entered_password[entered_length] = '\0';
 
     if (entered_length == PASSWORD_LENGTH &&
@@ -131,7 +149,6 @@ static void Security_CheckPassword(void)
         LCD_Clear();
         LCD_SetCursor(1, 1);
         LCD_Print("Access Granted");
-
         LCD_SetCursor(2, 1);
         LCD_Print("Welcome");
 
@@ -179,11 +196,11 @@ void Security_ResetAlarm(void)
     wrong_attempts = 0;
     alarm_active = 0;
 
-    BUZZER_LAT = 0;
-    ALARM_LED_LAT = 0;
+    Security_SetEnvironmentAlert(environment_alert);
 
+    Security_ClearInput();
     Security_LockDoor();
-    Security_ShowPasswordPrompt();
+    Security_ShowPrompt();
 }
 
 void Security_TriggerAlarm(void)
@@ -193,13 +210,11 @@ void Security_TriggerAlarm(void)
 
     Servo_Lock();
 
-    BUZZER_LAT = 1;
-    ALARM_LED_LAT = 1;
+    Security_SetEnvironmentAlert(environment_alert);
 
     LCD_Clear();
     LCD_SetCursor(1, 1);
     LCD_Print("ALARM ACTIVE");
-
     LCD_SetCursor(2, 1);
     LCD_Print("System Locked");
 }
